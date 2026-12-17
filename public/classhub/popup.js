@@ -30,6 +30,7 @@ const isDetachedWindow = urlParams.get("detached") === "1";
 const statusBanner = document.getElementById("statusBanner");
 const versionBtn = document.getElementById("versionBtn");
 const detachBtn = document.getElementById("detachBtn");
+const scanBtn = document.getElementById("scanBtn");
 const syncBtn = document.getElementById("syncBtn");
 const pickFolderBtn = document.getElementById("pickFolderBtn");
 const verifySubmitBtn = document.getElementById("verifySubmitBtn");
@@ -212,6 +213,7 @@ function renderVerifyResults(results, notFound = []) {
 }
 
 // Initialize Default Button Labels
+setButtonContent(scanBtn, ICONS.scan, "Scan Active LMS Schedule");
 setButtonContent(syncBtn, ICONS.upload, "Submit Counts to Sheet");
 setButtonContent(pickFolderBtn, ICONS.folder, "Select NAS Date Folder");
 setButtonContent(verifySubmitBtn, ICONS.check, "Verify & Update Sheet");
@@ -263,6 +265,26 @@ document.getElementById("backFromAboutBtn").addEventListener("click", () => {
 // =========================================================================
 // TAB 1: TEAM LEADER LMS SCAN & SYNC
 // =========================================================================
+// Scan Active LMS Schedule: the office server's own browser window reads the LMS schedule page.
+function setScanIdle() {
+  setButtonContent(scanBtn, ICONS.scan, "Scan Active LMS Schedule", false);
+}
+scanBtn.addEventListener("click", async () => {
+  clearStatus();
+  setButtonContent(scanBtn, ICONS.spinner, "Scanning LMS Schedule...", true);
+  try {
+    const res = await fetch("/api/classhub/scan", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || j.error) showStatus("error", j.error || `Office server answered HTTP ${res.status}`);
+    else if (j.state === "ok") handleLms(j.data);
+    else showStatus("warning", j.message);
+  } catch (err) {
+    showStatus("error", `Scan error: ${err.message}`);
+  } finally {
+    setScanIdle();
+  }
+});
+
 function updateTlTotal() {
   const inputs = document.querySelectorAll(".tl-count-input");
   const total = Array.from(inputs).reduce((sum, el) => sum + (parseInt(el.value, 10) || 0), 0);
@@ -642,12 +664,12 @@ verifySubmitBtn.addEventListener("click", async () => {
 });
 
 // ===== Office Agents bridge =====
-// LMS counts arrive from the floating button on the LMS page (see extension/lms-sender) via the office server.
 function handleLms(data) {
   if (!data || data.error) {
     showStatus("error", (data && data.error) || "No LMS data received.");
     return;
   }
+  setScanIdle();
   activateTab("tl-panel");
   scrapedData = data;
   renderTlResults(scrapedData);
@@ -658,22 +680,11 @@ function handleLms(data) {
   }
 }
 
-window.addEventListener("message", (e) => {
-  if (e.origin !== location.origin || !e.data || e.data.type !== "classhub") return;
-  if (e.data.kind === "lms") handleLms(e.data.data);
-});
-
-// Load the latest counts that arrived before this drawer was opened.
-fetch("/api/classhub/lms", { cache: "no-store" })
-  .then((r) => (r.ok ? r.json() : null))
-  .then((d) => { if (d && !scrapedData) { handleLms(d); } })
-  .catch(() => {});
-
-
 // Click the "Talkstation Class Hub" title to go back to the start of the current tab.
 const initialTlHtml = document.getElementById("tl-results").innerHTML;
 const initialItHtml = document.getElementById("it-results").innerHTML;
 function resetMain() {
+  setScanIdle();
   scrapedData = null;
   nasScanState = null;
   document.getElementById("tl-results").innerHTML = initialTlHtml;

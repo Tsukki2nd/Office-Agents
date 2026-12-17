@@ -519,7 +519,7 @@ form.addEventListener('submit', (e) => {
   let text = '';
   if (f.teach.checked && !isBuiltin($('presetSel').value)) {
     text += `You are ${name}, ${role}, working in a shared office with teammates: ${others.length ? others.join(', ') : 'none yet'}. ` +
-      `To message a teammate, run: curl -s -X POST $OFFICE_URL/api/send -H 'content-type: application/json' -d '{"from":"${name}","to":"TEAMMATE_NAME","text":"YOUR MESSAGE"}' . ` +
+      `To message a teammate, run: curl -s -X POST $OFFICE_URL/api/send -H 'content-type: application/json' -H "x-office-token: $OFFICE_TOKEN" -d '{"from":"${name}","to":"TEAMMATE_NAME","text":"YOUR MESSAGE"}' . ` +
       `Messages from teammates arrive in your terminal prefixed with [message from NAME]. `;
     if (f.lead.checked) text += 'You are the lead: break the user\'s goals into tasks, delegate them to teammates by message, and report back to the user. ';
   }
@@ -571,13 +571,6 @@ function connect() {
         } else if (m.reqId && !selectedId) select(a.id);
         break;
       }
-      case 'classhub': {
-        // Counts arrived from the LMS page: open the Class Hub drawer if it isn't showing.
-        const hub = [...agents.values()].find((x) => x.builtin === 'classhub');
-        if (hub && selectedId !== hub.id) select(hub.id);
-        const f = $('chFrame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'classhub', ...m }, location.origin);
-        break;
-      }
       case 'output': { const a = agents.get(m.id); if (!a) break; if (a.term) a.term.write(m.data); else a.buffer = (a.buffer + m.data).slice(-120000); break; }
       case 'status': { const a = agents.get(m.id); if (!a) break; a.status = m.status; updateHeadStatus(a); renderRoster(); if (m.status === 'working') a.idleFor = 0; break; }
       case 'removed': removeAgent(m.id); break;
@@ -599,9 +592,17 @@ function removeAgent(id) {
 }
 
 // ---------- boot ----------
-Promise.all([loadAll(), fetch('/api/presets').then((r) => r.json()).then((d) => { presets = d.presets; defaultCwd = d.defaultCwd; })]).then(() => {
-  resize(); renderRoster(); connect(); requestAnimationFrame(frame);
+const DEMO = !!window.OFFICE_DEMO;
+Promise.all([loadAll(), DEMO ? null : fetch('/api/presets').then((r) => r.json()).then((d) => { presets = d.presets; defaultCwd = d.defaultCwd; })]).then(() => {
+  resize(); renderRoster(); if (!DEMO) connect(); requestAnimationFrame(frame);
+  if (DEMO) DEMO_TEAM.forEach(([name, role, char], i) => setTimeout(() => {
+    const d = { id: 'demo' + i, name, role, char, cmd: 'demo (no CLI attached)', cwd: '', status: 'idle', desk: i, isLead: i === 0, startedAt: Date.now(), exitCode: null, demo: true, buffer: 'Demo agent: no CLI attached.\r\n' };
+    const a = makeAgent(d, true); agents.set(a.id, a); renderRoster();
+  }, 400 + i * 350));
   const visit = (id, spotId) => { const a = agents.get(id), s = places.spots.find((q) => q.id === spotId); if (!a || !s) return; freeSpot(a); s.by = a.id; a.spot = s; a.goal = 'spot'; goTo(a, { x: s.pos[0], y: s.pos[1] }); };
   window.__office = { cam, applyView, setView: (x, y) => { const w = $('stage').clientWidth, h = $('stage').clientHeight, s0 = Math.min(w / MAP_W, h / MAP_H), s = s0 * cam.z; cam.px = 0; cam.py = 0; cam.px = w / 2 - x * s - (w - MAP_W * s) / 2; cam.py = h / 2 - y * s - (h - MAP_H * s) / 2; applyView(); }, agents, places, nav, select, planPath, pieceById, visit, view: () => view };
 }).catch((e) => { console.error(e); toast('Failed to load the office map: ' + e.message); });
 })();
+
+// ---------- log out ----------
+document.getElementById('logoutBtn').addEventListener('click', async () => { try { await fetch('/api/logout', { method: 'POST' }); } catch {} location.href = '/login.html'; });
