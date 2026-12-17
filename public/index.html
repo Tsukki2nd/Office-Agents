@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office Agents</title>
+<link rel="stylesheet" href="/vendor/xterm/css/xterm.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">&#9635;</span> Office Agents</div>
+  <div class="roster" id="roster"></div>
+  <button class="btn" id="labelsBtn" aria-pressed="false" title="Hide or show the name and role under each character">Hide names</button>
+  <button class="btn" id="demoBtn" title="Hire a team of demo agents (no CLI) that wander, chat and play">Demo team</button>
+  <button class="btn primary" id="addBtn">+ Add agent</button>
+</header>
+
+<main class="layout">
+  <section class="stage" id="stage">
+    <canvas id="office"></canvas>
+    <div class="empty" id="empty">
+      <h2>The office is empty</h2>
+      <p>Hire your first agent. Each one is a real CLI running in its own terminal.</p>
+      <button class="btn primary" id="emptyAdd">+ Add agent</button>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+  </section>
+
+  <aside class="panel" id="panel" aria-label="Agent terminal">
+    <div class="panel-empty" id="panelEmpty">
+      
+    </div>
+    <div class="panel-body" id="panelBody" hidden>
+      <div class="agent-head">
+        <img id="headFace" alt="" width="44" height="44">
+        <div class="agent-meta">
+          <div class="agent-name"><span id="headName"></span> <span class="badge" id="headLead" hidden>Lead</span></div>
+          <div class="agent-sub"><span id="headRole"></span> &middot; <span class="status" id="headStatus"></span></div>
+          <div class="agent-cmd" id="headCmd"></div>
+        </div>
+        <button class="btn small" id="closeBtn" title="Close terminal (Esc)" aria-label="Close terminal">&times;</button>
+        <button class="btn danger small" id="removeBtn" title="Stop this agent and remove it from the office">Remove</button>
+      </div>
+      <div class="terms" id="terms"></div>
+      <iframe id="chFrame" title="Class Hub" style="display:none;flex:1 1 auto;min-height:0;width:100%;border:0;background:transparent"></iframe>
+      <form class="msg" id="msgForm">
+        <input id="msgInput" placeholder="Send a task or message…" autocomplete="off">
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="addForm">
+    <h3>Add an agent</h3>
+    <div class="faces" id="faces"></div>
+    <div class="grid">
+      <label>Name <input name="name" required maxlength="24" placeholder="Michael"></label>
+      <label>Role <input name="role" maxlength="40" placeholder="Orchestrator"></label>
+      <label class="span2">Agent CLI
+        <select name="preset" id="presetSel"></select>
+      </label>
+      <label class="span2">Custom command <small>(overrides the CLI above)</small>
+        <input name="cmd" placeholder="e.g. aider --model sonnet">
+      </label>
+      <label class="span2">Working directory
+        <input name="cwd" id="cwdInput" placeholder="~/projects/my-app">
+      </label>
+      <label class="span2">First message <small>(optional, sent a few seconds after launch)</small>
+        <textarea name="init" rows="3" placeholder="Read the README and summarise what this project does."></textarea>
+      </label>
+      <label class="check"><input type="checkbox" name="lead"> Lead / orchestrator</label>
+      <label class="check"><input type="checkbox" name="teach" checked> Tell it how to message teammates</label>
+    </div>
+    <div class="actions">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok" id="okBtn">Hire</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/vendor/xterm/lib/xterm.js"></script>
+<script src="/vendor/addon-fit/lib/addon-fit.js"></script>
+<script src="/lines.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
