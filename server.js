@@ -9,10 +9,7 @@ const { WebSocketServer } = require('ws');
 const pty = require('node-pty');
 const classhub = require('./classhub');
 
-// Class Hub bridge: the LMS bookmark posts scraped counts here; the drawer's sheet calls are proxied here.
-// Who may post LMS counts: the LMS pages themselves, or the Class Hub LMS Sender extension.
-const LMS_ORIGIN = /^(https:\/\/([a-z0-9-]+\.)*talkstation\.co\.kr|chrome-extension:\/\/[a-p]{32})$/i;
-let lastLms = null;
+const lmsBrowser = require('./classhub-browser');
 
 // Load API keys from .env (KEY=value per line). Real environment variables win.
 try {
@@ -147,6 +144,7 @@ function spawnAgent(opts) {
         // Optional: give agents their own OpenCode database/data dir (see .env.example)
         ...(process.env.OFFICE_OPENCODE_DATA ? { XDG_DATA_HOME: path.resolve(ROOT, process.env.OFFICE_OPENCODE_DATA) } : {}),
         OFFICE_URL: `http://${HOST}:${PORT}`,
+        OFFICE_TOKEN: AGENT_TOKEN,
         OFFICE_AGENT_ID: id,
         OFFICE_AGENT_NAME: agent.name,
       },
@@ -245,43 +243,58 @@ const allowedOrigin = (origin) => {
   return origin === `http://${HOST}:${PORT}` || origin === `http://localhost:${PORT}`;
 };
 
+// ---- Login (hardcoded for now) ----
+// Anything that can reach this server can run commands as you, so every page, API call and WebSocket needs a session.
+const crypto = require('crypto');
+const USERS = { ITJR: 'Ilovetalkstation', TSTL: 'Ilovetalkstation' }; // username (any case) -> password
+const COOKIE = 'office_session';
+const REMEMBER_MS = 30 * 24 * 3600 * 1000;
+const AGENT_TOKEN = crypto.randomBytes(24).toString('hex'); // lets agents started here call /api/send (env OFFICE_TOKEN)
+const SECRET = (() => {
+  const f = path.join(ROOT, '.session-secret');
+  try { return fs.readFileSync(f, 'utf8').trim(); } catch {}
+  const s = crypto.randomBytes(32).toString('hex');
+  try { fs.writeFileSync(f, s, { mode: 0o600 }); } catch {}
+  return s;
+})();
+const sha = (x) => crypto.createHash('sha256').update(String(x)).digest();
+const safeEq = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
+const mac = (p) => crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
+function checkLogin(u, p) {
+  const name = Object.keys(USERS).find((k) => k.toLowerCase() === String(u || '').trim().toLowerCase());
+  const okPass = safeEq(p || '', name ? USERS[name] : '\u0000');
+  return name && okPass ? name : null;
+}
+const makeToken = (user, exp) => { const p = Buffer.from(`${user}|${exp}`).toString('base64url'); return `${p}.${mac(p)}`; };
+function sessionUser(req) {
+  const m = (req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]+)'));
+  if (!m) return null;
+  const [p, sig] = m[1].split('.');
+  if (!p || !sig || !safeEq(sig, mac(p))) return null;
+  const [user, exp] = Buffer.from(p, 'base64url').toString().split('|');
+  return USERS[user] !== undefined && Number(exp) > Date.now() ? user : null;
+}
+const fails = []; // recent failed logins (global: this is a single-user local app)
+const tooManyFails = () => { const cut = Date.now() - 5 * 60 * 1000; while (fails.length && fails[0] < cut) fails.shift(); return fails.length >= 5; };
+
 // ---- Class Hub routes (see public/classhub) ----
 function readBody(req, limit, cb) {
   let b = '';
   req.on('data', (c) => { b += c; if (b.length > limit) req.destroy(); });
-  req.on('end', () => { try { cb(null, JSON.parse(b)); } catch (e) { cb(e); } });
+  req.on('end', () => { try { cb(null, JSON.parse(b || '{}')); } catch (e) { cb(e); } });
 }
 function classhubRoute(req, res, url) {
   const origin = req.headers.origin || '';
-  if (url.pathname === '/api/classhub/lms') {
-    // Only the Talkstation LMS pages may post here (from the bookmark). Private-network preflight is answered too.
-    const lmsOk = LMS_ORIGIN.test(origin);
-    const cors = lmsOk ? { 'access-control-allow-origin': origin, 'access-control-allow-private-network': 'true', vary: 'Origin' } : {};
-    if (req.method === 'OPTIONS') {
-      if (!lmsOk) { res.writeHead(403); return res.end(); }
-      res.writeHead(204, { ...cors, 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type' });
-      return res.end();
-    }
-    if (req.method === 'GET') {
-      if (!allowedOrigin(origin)) { res.writeHead(403); return res.end(); }
-      res.writeHead(200, { 'content-type': MIME['.json'] });
-      return res.end(JSON.stringify(lastLms));
-    }
-    if (req.method === 'POST') {
-      if (!lmsOk) { res.writeHead(403, cors); return res.end(JSON.stringify({ ok: false, error: 'Only the Talkstation LMS page or the Class Hub LMS Sender extension can send counts.' })); }
-      return readBody(req, 200_000, (err, body) => {
-        if (err || !body || typeof body !== 'object') { res.writeHead(400, cors); return res.end(JSON.stringify({ ok: false, error: 'Bad data from the LMS page.' })); }
-        if (body.error) { res.writeHead(400, { ...cors, 'content-type': MIME['.json'] }); return res.end(JSON.stringify({ ok: false, error: body.error })); }
-        lastLms = { ...body, receivedAt: new Date().toISOString() };
-        broadcast({ t: 'classhub', kind: 'lms', data: lastLms });
-        res.writeHead(200, { ...cors, 'content-type': MIME['.json'] });
-        res.end(JSON.stringify({ ok: true }));
-      });
-    }
-    res.writeHead(405); return res.end();
+  const ownPage = allowedOrigin(origin) && origin && /application\/json/.test(req.headers['content-type'] || '');
+  if (url.pathname === '/api/classhub/scan' && req.method === 'POST') {
+    // Scan Active LMS Schedule: the server's own browser window reads the LMS schedule table.
+    if (!ownPage) { res.writeHead(403); return res.end('forbidden'); }
+    return lmsBrowser.scan(process.env).then(
+      (r) => { res.writeHead(200, { 'content-type': MIME['.json'] }); res.end(JSON.stringify(r)); },
+      (e) => { res.writeHead(502, { 'content-type': MIME['.json'] }); res.end(JSON.stringify({ error: e.message })); });
   }
   if (url.pathname === '/api/classhub/sheet' && req.method === 'POST') {
-    if (!allowedOrigin(origin) || !origin || !/application\/json/.test(req.headers['content-type'] || '')) { res.writeHead(403); return res.end('forbidden'); }
+    if (!ownPage) { res.writeHead(403); return res.end('forbidden'); }
     return readBody(req, 200_000, (err, body) => {
       if (err || !body) { res.writeHead(400, { 'content-type': 'text/plain' }); return res.end('Bad request.'); }
       classhub.postSheetRaw(body, process.env).then(
@@ -294,6 +307,38 @@ function classhubRoute(req, res, url) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${HOST}`);
+
+  // Login / logout / who am I
+  if (url.pathname === '/api/login' && req.method === 'POST') {
+    if (!allowedOrigin(req.headers.origin) || !req.headers.origin || !/application\/json/.test(req.headers['content-type'] || '')) { res.writeHead(403); return res.end('forbidden'); }
+    return readBody(req, 4_000, (err, b) => {
+      const json = (code, obj, h = {}) => { res.writeHead(code, { 'content-type': MIME['.json'], ...h }); res.end(JSON.stringify(obj)); };
+      if (err || !b) return json(400, { error: 'Bad request.' });
+      if (tooManyFails()) return json(429, { error: 'Too many attempts. Wait a few minutes and try again.' });
+      const user = checkLogin(b.username, b.password);
+      if (!user) { fails.push(Date.now()); return json(401, { error: 'Incorrect username or password.' }); }
+      const exp = Date.now() + (b.remember ? REMEMBER_MS : 12 * 3600 * 1000);
+      const cookie = `${COOKIE}=${makeToken(user, exp)}; HttpOnly; SameSite=Strict; Path=/` + (b.remember ? `; Max-Age=${Math.floor(REMEMBER_MS / 1000)}` : '');
+      json(200, { ok: true, user }, { 'set-cookie': cookie });
+    });
+  }
+  if (url.pathname === '/api/logout' && req.method === 'POST') {
+    res.writeHead(200, { 'content-type': MIME['.json'], 'set-cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` });
+    return res.end('{"ok":true}');
+  }
+  const me = sessionUser(req);
+  if (url.pathname === '/api/me') { res.writeHead(me ? 200 : 401, { 'content-type': MIME['.json'] }); return res.end(JSON.stringify({ user: me })); }
+  // Demo mode is fully client-side: only static files are public, never /api or the WebSocket.
+  const DEMO_STATIC = ['/demo.html', '/app.js', '/lines.js', '/style.css'];
+  const isLoginAsset = url.pathname === '/login.html' || url.pathname.startsWith('/login/') || DEMO_STATIC.includes(url.pathname) ||
+    ((url.pathname.startsWith('/map/') || url.pathname.startsWith('/sprites/') || url.pathname.startsWith('/vendor/')) && req.method === 'GET');
+  if (!me) {
+    const agentCall = url.pathname === '/api/send' && req.headers['x-office-token'] && safeEq(req.headers['x-office-token'], AGENT_TOKEN);
+    if (!isLoginAsset && !agentCall) {
+      if (url.pathname.startsWith('/api/')) { res.writeHead(401, { 'content-type': MIME['.json'] }); return res.end('{"error":"login required"}'); }
+      res.writeHead(302, { location: '/login.html' }); return res.end();
+    }
+  } else if (url.pathname === '/login.html') { res.writeHead(302, { location: '/' }); return res.end(); }
   if (url.pathname.startsWith('/api/classhub/')) return classhubRoute(req, res, url);
 
   if (url.pathname === '/api/presets') {
@@ -327,6 +372,18 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (url.pathname === '/demo.html') {
+    const bg = url.searchParams.get('bg') === '1';
+    const inject = `<script>window.OFFICE_DEMO=true;</script><style>
+#addBtn,#demoBtn,#removeBtn,#msgForm,#emptyAdd,#empty{display:none!important}
+${bg ? '.topbar,.panel,#panel{display:none!important}html,body{pointer-events:none!important;overflow:hidden}' : ''}</style>`;
+    return fs.readFile(path.join(PUBLIC, 'index.html'), 'utf8', (err, html) => {
+      if (err) { res.writeHead(404); return res.end('not found'); }
+      html = html.replace('</head>', inject + '</head>').replace('>Log out<', '>Exit demo<');
+      res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' }); res.end(html);
+    });
+  }
+
   // Static files
   let file;
   if (url.pathname.startsWith('/vendor/')) {
@@ -347,7 +404,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 server.on('upgrade', (req, socket, head) => {
   // Cross-site WebSocket hijacking guard: a PTY server must only talk to its own page.
-  if (new URL(req.url, `http://${HOST}`).pathname !== '/ws' || !allowedOrigin(req.headers.origin) || !req.headers.origin) {
+  if (new URL(req.url, `http://${HOST}`).pathname !== '/ws' || !allowedOrigin(req.headers.origin) || !req.headers.origin || !sessionUser(req)) {
     socket.destroy();
     return;
   }

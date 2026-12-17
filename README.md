@@ -72,13 +72,30 @@ Add an agent with the preset **Class Hub task agent**. Clicking it opens the Tal
 TL Schedule and IT NAS Verify tabs as the extension) in the side drawer. It runs no AI model, so it uses no tokens.
 
 - **IT NAS Verify > Select NAS Date Folder** opens the browser's folder picker. Videos are counted in the browser. Then **Verify & Update Sheet** sends the counts through the server to your sheet.
-- **TL Schedule**: install the small `extension/lms-sender` extension once (chrome://extensions > Developer mode > Load unpacked). On the LMS schedule page it adds a floating "Send counts to Office" button. Press it: the counts go to the agent, its drawer opens by itself, and the button disappears (it returns when you change the team or date). Then **Submit Counts to Sheet** writes them.
+- **TL Schedule > Scan Active LMS Schedule**: the office server opens its own Edge/Chrome window (separate profile, so you log in to the LMS once and it stays logged in). Open the team schedule and choose the team and date in that window, then click Scan again. The counts show up in the panel, and **Submit Counts to Sheet** writes them. No browser extension is needed. Needs `npm install` (adds `playwright-core`) and Edge or Chrome installed.
 - Click the **Talkstation Class Hub** title in the panel to go back to the start of the current tab.
 
 Set these in `.env`, then restart the server:
 - `CLASSHUB_SHEET_URL`: your Apps Script web-app URL
 - `CLASSHUB_TOKEN`: only if your script checks a token
+- `CLASSHUB_LMS_URL` (optional): the LMS address the scan window opens
+- `CLASSHUB_BROWSER` (optional): `msedge` or `chrome` (default: Edge on Windows)
 - `CLASSHUB_NAS_DIR` (optional): not needed for the folder picker
 
-Counts are only accepted from `*.talkstation.co.kr` pages or the LMS Sender extension, and the server listens on 127.0.0.1 only.
+The scan window's login lives in `.classhub-profile/` (git-ignored, left out of archives). Keep it private. The server listens on 127.0.0.1 only.
 The chat command form (`nas`, `verify`, `tl`, `sync` sent to the agent) still works through `/api/send`.
+
+## Login
+
+Every page, API call and WebSocket needs a login (the server can start shells, so this is enforced on the server, not just in the page).
+The two accounts are hardcoded in `server.js` (`USERS` near the login section), so change them there when you want different ones.
+- A signed session cookie is kept for 30 days with "Remember me" (otherwise 12 hours). It is signed with a random key in `.session-secret` (git-ignored, left out of archives; deleting it logs everyone out).
+- After 5 wrong attempts the login pauses for 5 minutes.
+- Agents started from the office get an `OFFICE_TOKEN` environment variable so their `curl .../api/send` messages still work without a login.
+- "Forgot password?" and "Demo Team Access" on the login page do nothing yet.
+
+## Demo mode
+
+The login page shows a live office of demo agents behind the card, and **Demo Team Access** opens `/demo.html`:
+a blank office where the demo team is deployed automatically. It runs entirely in the browser (no WebSocket, no `/api` calls),
+adding or removing agents is disabled, and it never shows your real agents. Only static files are public; everything else still needs a login.
