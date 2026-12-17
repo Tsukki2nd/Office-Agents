@@ -1,0 +1,1 @@
+Read `second-brain/AGENTS.md` and `second-brain/state.md` first.

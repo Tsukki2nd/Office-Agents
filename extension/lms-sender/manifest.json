@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Class Hub LMS Sender",
+  "version": "1.0",
+  "description": "Adds a floating button on the Talkstation LMS schedule page that sends the class counts to Office Agents.",
+  "content_scripts": [
+    { "matches": ["https://*.talkstation.co.kr/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"]
+}
