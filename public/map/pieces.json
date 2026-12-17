@@ -1,0 +1,476 @@
+{
+ "width": 2048,
+ "height": 1152,
+ "pieces": [
+  {
+   "id": "srv_desk",
+   "x": 630,
+   "y": 299,
+   "w": 99,
+   "h": 105,
+   "area": 5667,
+   "sortY": 404,
+   "seat": false
+  },
+  {
+   "id": "srv_table",
+   "x": 522,
+   "y": 390,
+   "w": 120,
+   "h": 114,
+   "area": 6855,
+   "sortY": 504,
+   "seat": false
+  },
+  {
+   "id": "mtg_table",
+   "x": 739,
+   "y": 239,
+   "w": 148,
+   "h": 116,
+   "area": 7069,
+   "sortY": 355,
+   "seat": false
+  },
+  {
+   "id": "planter_top",
+   "x": 931,
+   "y": 322,
+   "w": 119,
+   "h": 98,
+   "area": 6435,
+   "sortY": 420,
+   "seat": false
+  },
+  {
+   "id": "planter_mid",
+   "x": 1081,
+   "y": 600,
+   "w": 100,
+   "h": 84,
+   "area": 4973,
+   "sortY": 684,
+   "seat": false
+  },
+  {
+   "id": "planter_back",
+   "x": 869,
+   "y": 789,
+   "w": 98,
+   "h": 84,
+   "area": 4932,
+   "sortY": 873,
+   "seat": false
+  },
+  {
+   "id": "jukebox",
+   "x": 623,
+   "y": 543,
+   "w": 80,
+   "h": 153,
+   "area": 6985,
+   "sortY": 696,
+   "seat": false
+  },
+  {
+   "id": "plant_desks",
+   "x": 404,
+   "y": 734,
+   "w": 45,
+   "h": 73,
+   "area": 2173,
+   "sortY": 807,
+   "seat": false
+  },
+  {
+   "id": "rec_plant",
+   "x": 711,
+   "y": 891,
+   "w": 46,
+   "h": 74,
+   "area": 2131,
+   "sortY": 965,
+   "seat": false
+  },
+  {
+   "id": "reception",
+   "x": 759,
+   "y": 881,
+   "w": 128,
+   "h": 112,
+   "area": 8346,
+   "sortY": 993,
+   "seat": false
+  },
+  {
+   "id": "palms",
+   "x": 890,
+   "y": 944,
+   "w": 206,
+   "h": 157,
+   "area": 16564,
+   "sortY": 1101,
+   "seat": false
+  },
+  {
+   "id": "coffee_table",
+   "x": 1028,
+   "y": 885,
+   "w": 114,
+   "h": 83,
+   "area": 5379,
+   "sortY": 968,
+   "seat": false
+  },
+  {
+   "id": "pool_table",
+   "x": 1204,
+   "y": 736,
+   "w": 221,
+   "h": 148,
+   "area": 17528,
+   "sortY": 884,
+   "seat": false
+  },
+  {
+   "id": "lib_desk",
+   "x": 1167,
+   "y": 250,
+   "w": 142,
+   "h": 81,
+   "area": 6320,
+   "sortY": 331,
+   "seat": false
+  },
+  {
+   "id": "kitchen_bar",
+   "x": 1553,
+   "y": 533,
+   "w": 158,
+   "h": 101,
+   "area": 5793,
+   "sortY": 634,
+   "seat": false
+  },
+  {
+   "id": "arc_vending",
+   "x": 191,
+   "y": 621,
+   "w": 84,
+   "h": 106,
+   "area": 5245,
+   "sortY": 727,
+   "seat": false
+  },
+  {
+   "id": "arc_crate",
+   "x": 275,
+   "y": 677,
+   "w": 34,
+   "h": 75,
+   "area": 1863,
+   "sortY": 752,
+   "seat": false
+  },
+  {
+   "id": "arc_sign",
+   "x": 351,
+   "y": 680,
+   "w": 59,
+   "h": 105,
+   "area": 2478,
+   "sortY": 785,
+   "seat": false
+  },
+  {
+   "id": "desk1",
+   "x": 466,
+   "y": 738,
+   "w": 106,
+   "h": 107,
+   "area": 5188,
+   "sortY": 845,
+   "seat": false
+  },
+  {
+   "id": "desk2",
+   "x": 506,
+   "y": 697,
+   "w": 149,
+   "h": 118,
+   "area": 6593,
+   "sortY": 815,
+   "seat": false
+  },
+  {
+   "id": "desk3",
+   "x": 586,
+   "y": 799,
+   "w": 106,
+   "h": 107,
+   "area": 5355,
+   "sortY": 906,
+   "seat": false
+  },
+  {
+   "id": "desk4",
+   "x": 658,
+   "y": 756,
+   "w": 118,
+   "h": 120,
+   "area": 6293,
+   "sortY": 876,
+   "seat": false
+  },
+  {
+   "id": "bean_purple",
+   "x": 888,
+   "y": 555,
+   "w": 75,
+   "h": 64,
+   "area": 3439,
+   "sortY": 619,
+   "seat": true
+  },
+  {
+   "id": "bean_orange",
+   "x": 935,
+   "y": 590,
+   "w": 78,
+   "h": 61,
+   "area": 3506,
+   "sortY": 651,
+   "seat": true
+  },
+  {
+   "id": "seat_737_222",
+   "x": 737,
+   "y": 243,
+   "w": 49,
+   "h": 111,
+   "area": 3295,
+   "sortY": 354,
+   "seat": true
+  },
+  {
+   "id": "seat_806_222",
+   "x": 847,
+   "y": 222,
+   "w": 49,
+   "h": 112,
+   "area": 3319,
+   "sortY": 334,
+   "seat": true
+  },
+  {
+   "id": "lib_chair",
+   "x": 1256,
+   "y": 225,
+   "w": 58,
+   "h": 89,
+   "area": 3014,
+   "sortY": 314,
+   "seat": true
+  },
+  {
+   "id": "lib_armchair2",
+   "x": 1030,
+   "y": 269,
+   "w": 67,
+   "h": 78,
+   "area": 3429,
+   "sortY": 347,
+   "seat": true
+  },
+  {
+   "id": "lib_armchair",
+   "x": 1364,
+   "y": 276,
+   "w": 68,
+   "h": 77,
+   "area": 3405,
+   "sortY": 353,
+   "seat": true
+  },
+  {
+   "id": "srv_chair",
+   "x": 632,
+   "y": 337,
+   "w": 44,
+   "h": 60,
+   "area": 1424,
+   "sortY": 397,
+   "seat": true
+  },
+  {
+   "id": "stool_arc3",
+   "x": 281,
+   "y": 551,
+   "w": 30,
+   "h": 49,
+   "area": 985,
+   "sortY": 600,
+   "seat": true
+  },
+  {
+   "id": "stool_bar3",
+   "x": 1682,
+   "y": 555,
+   "w": 27,
+   "h": 45,
+   "area": 795,
+   "sortY": 635,
+   "seat": true
+  },
+  {
+   "id": "stool_arc4",
+   "x": 350,
+   "y": 558,
+   "w": 31,
+   "h": 50,
+   "area": 989,
+   "sortY": 608,
+   "seat": true
+  },
+  {
+   "id": "stool_arc2",
+   "x": 237,
+   "y": 573,
+   "w": 30,
+   "h": 50,
+   "area": 976,
+   "sortY": 623,
+   "seat": true
+  },
+  {
+   "id": "stool_bar2",
+   "x": 1644,
+   "y": 574,
+   "w": 27,
+   "h": 45,
+   "area": 799,
+   "sortY": 635,
+   "seat": true
+  },
+  {
+   "id": "stool_bar1",
+   "x": 1608,
+   "y": 592,
+   "w": 26,
+   "h": 46,
+   "area": 803,
+   "sortY": 638,
+   "seat": true
+  },
+  {
+   "id": "stool_arc1",
+   "x": 192,
+   "y": 595,
+   "w": 30,
+   "h": 49,
+   "area": 965,
+   "sortY": 644,
+   "seat": true
+  },
+  {
+   "id": "bean_yellow",
+   "x": 749,
+   "y": 605,
+   "w": 79,
+   "h": 63,
+   "area": 3767,
+   "sortY": 668,
+   "seat": true
+  },
+  {
+   "id": "bean_cyan",
+   "x": 824,
+   "y": 644,
+   "w": 80,
+   "h": 61,
+   "area": 3676,
+   "sortY": 705,
+   "seat": true
+  },
+  {
+   "id": "chair_d2",
+   "x": 606,
+   "y": 742,
+   "w": 45,
+   "h": 61,
+   "area": 1515,
+   "sortY": 816,
+   "seat": true
+  },
+  {
+   "id": "chair_d1",
+   "x": 523,
+   "y": 786,
+   "w": 46,
+   "h": 62,
+   "area": 1520,
+   "sortY": 848,
+   "seat": true
+  },
+  {
+   "id": "chair_d4",
+   "x": 727,
+   "y": 802,
+   "w": 46,
+   "h": 62,
+   "area": 1538,
+   "sortY": 877,
+   "seat": true
+  },
+  {
+   "id": "sofa1",
+   "x": 943,
+   "y": 821,
+   "w": 133,
+   "h": 107,
+   "area": 8839,
+   "sortY": 928,
+   "seat": true
+  },
+  {
+   "id": "sofa2",
+   "x": 1107,
+   "y": 822,
+   "w": 129,
+   "h": 104,
+   "area": 8497,
+   "sortY": 926,
+   "seat": true
+  },
+  {
+   "id": "chair_d3",
+   "x": 643,
+   "y": 845,
+   "w": 46,
+   "h": 63,
+   "area": 1539,
+   "sortY": 908,
+   "seat": true
+  },
+  {
+   "id": "rec_chair",
+   "x": 776,
+   "y": 882,
+   "w": 44,
+   "h": 50,
+   "area": 1322,
+   "sortY": 932,
+   "seat": true
+  },
+  {
+   "id": "sofa3",
+   "x": 1101,
+   "y": 930,
+   "w": 140,
+   "h": 104,
+   "area": 7719,
+   "sortY": 1034,
+   "seat": true
+  }
+ ]
+}
